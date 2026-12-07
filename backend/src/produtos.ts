@@ -1,5 +1,6 @@
 import { json, Router } from "express";
 import type { Pool } from "pg";
+import { inteiroNaoNegativo } from "./validacao.js";
 
 interface Produto {
   id_produto: number;
@@ -11,11 +12,11 @@ interface Produto {
   estoque_baixo: boolean;
 }
 
+const expressaoEstoqueBaixo = "quantidade_atual <= estoque_minimo";
 const camposProduto = `
   id_produto, nome, codigo, quantidade_atual, estoque_minimo, ativo,
-  (quantidade_atual <= estoque_minimo) AS estoque_baixo
+  (${expressaoEstoqueBaixo}) AS estoque_baixo
 `;
-const inteiroMaximoPostgres = 2_147_483_647;
 const caractereInvalido = /[\0\p{Surrogate}]/u;
 
 function normalizarTexto(valor: unknown, limite: number): string | undefined {
@@ -31,11 +32,6 @@ function normalizarTexto(valor: unknown, limite: number): string | undefined {
   return texto;
 }
 
-function quantidadeValida(valor: unknown): valor is number {
-  return typeof valor === "number" && Number.isInteger(valor)
-    && valor >= 0 && valor <= inteiroMaximoPostgres;
-}
-
 export function criarRotasProdutos(banco: Pick<Pool, "query">) {
   const rotas = Router();
 
@@ -46,14 +42,22 @@ export function criarRotasProdutos(banco: Pick<Pool, "query">) {
       return;
     }
 
+    const estoqueBaixo = req.query.estoque_baixo;
+    if (estoqueBaixo !== undefined && estoqueBaixo !== "true" && estoqueBaixo !== "false") {
+      res.status(400).json({ erro: "O parâmetro estoque_baixo deve ser true ou false." });
+      return;
+    }
+    const filtroEstoqueBaixo = estoqueBaixo === undefined ? null : estoqueBaixo === "true";
+
     const { rows } = await banco.query<Produto>(`
       SELECT ${camposProduto}
       FROM produtos
-      WHERE $1::text = ''
+      WHERE ($1::text = ''
         OR strpos(lower(nome), lower($1)) > 0
-        OR strpos(lower(codigo), lower($1)) > 0
+        OR strpos(lower(codigo), lower($1)) > 0)
+        AND ($2::boolean IS NULL OR (${expressaoEstoqueBaixo}) = $2)
       ORDER BY nome, id_produto
-    `, [busca.trim()]);
+    `, [busca.trim(), filtroEstoqueBaixo]);
 
     res.json(rows);
   });
@@ -79,7 +83,7 @@ export function criarRotasProdutos(banco: Pick<Pool, "query">) {
       return;
     }
 
-    if (!quantidadeValida(quantidade_inicial) || !quantidadeValida(estoque_minimo)) {
+    if (!inteiroNaoNegativo(quantidade_inicial) || !inteiroNaoNegativo(estoque_minimo)) {
       res.status(400).json({ erro: "A quantidade inicial e o estoque mínimo devem ser inteiros de 0 a 2147483647." });
       return;
     }
