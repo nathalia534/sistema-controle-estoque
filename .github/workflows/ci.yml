@@ -70,13 +70,13 @@ jobs:
             backend/coverage/
             !backend/coverage/tmp/**
 
-  mobile:
-    name: Expo - checagem TypeScript
+  angular:
+    name: Angular - TypeScript, testes e build
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     defaults:
       run:
-        working-directory: mobile
+        working-directory: frontend
 
     steps:
       - name: Obter o código
@@ -89,16 +89,32 @@ jobs:
         with:
           node-version: '22'
           cache: npm
-          cache-dependency-path: mobile/package-lock.json
+          cache-dependency-path: frontend/package-lock.json
 
-      - name: Instalar dependências do aplicativo
+      - name: Instalar dependências do Angular
         run: npm ci
 
-      - name: Gerar tipos do Expo
-        env:
-          EXPO_OFFLINE: '1'
-          EXPO_NO_TELEMETRY: '1'
-        run: npm exec --offline -- expo customize tsconfig.json
+      - name: Verificar TypeScript do Angular
+        run: npm run typecheck
 
-      - name: Verificar TypeScript do Expo
-        run: npm exec --offline -- tsc --noEmit
+      - name: Executar testes Vitest
+        run: npm test
+
+      - name: Compilar Angular para produção
+        run: npm run build
+
+  validacoes:
+    name: Validações obrigatórias do MVP
+    runs-on: ubuntu-24.04
+    needs: [backend, angular]
+    if: ${{ always() }}
+    steps:
+      - name: Exigir aprovação do backend e do Angular
+        env:
+          BACKEND_RESULT: ${{ needs.backend.result }}
+          ANGULAR_RESULT: ${{ needs.angular.result }}
+        run: |
+          if [[ "$BACKEND_RESULT" != success || "$ANGULAR_RESULT" != success ]]; then
+            echo "Backend=$BACKEND_RESULT Angular=$ANGULAR_RESULT"
+            exit 1
+          fi

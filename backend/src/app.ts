@@ -9,6 +9,8 @@ interface OpcoesApp {
   origemWeb?: string;
 }
 
+export const origemWebPadrao = "http://localhost:4200";
+
 const tratarErros: ErrorRequestHandler = (erro: unknown, _req, res, next) => {
   if (res.headersSent) {
     next(erro);
@@ -35,7 +37,7 @@ const tratarErros: ErrorRequestHandler = (erro: unknown, _req, res, next) => {
   }
 };
 
-export function criarApp(banco: Pool, { host = "127.0.0.1", origemWeb = "http://localhost:8081" }: OpcoesApp = {}) {
+export function criarApp(banco: Pool, { host = "127.0.0.1", origemWeb = origemWebPadrao }: OpcoesApp = {}) {
   const app = express();
   app.disable("x-powered-by");
 

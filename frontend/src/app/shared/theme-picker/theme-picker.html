@@ -1,0 +1,8 @@
+<button
+  type="button"
+  [class.button-secondary]="theme.current() !== 'contrast'"
+  [attr.aria-pressed]="theme.current() === 'contrast'"
+  (click)="toggleTheme()"
+>
+  Alto contraste
+</button>

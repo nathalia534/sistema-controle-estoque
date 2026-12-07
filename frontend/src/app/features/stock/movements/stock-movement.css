@@ -1,0 +1,92 @@
+:host {
+  display: block;
+}
+
+h1 {
+  margin-block: 0 0.25rem;
+  font-size: clamp(1.85rem, 4vw, 2.6rem);
+  line-height: 1.15;
+}
+
+.intro {
+  margin-block: 0 1.5rem;
+  color: var(--color-muted);
+}
+
+.movement-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 21rem), 1fr));
+  align-items: start;
+  gap: clamp(1rem, 3vw, 1.5rem);
+}
+
+h2 {
+  margin-block: 0 0.85rem;
+  font-size: 1.25rem;
+}
+
+fieldset {
+  min-inline-size: 0;
+  margin: 0;
+  border: 0;
+  padding: 0;
+}
+
+.inputs,
+.field {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.inputs {
+  gap: 0.9rem;
+}
+
+.field label,
+legend {
+  font-weight: 650;
+}
+
+.field p {
+  margin-block: 0;
+}
+
+.choices,
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.choices label {
+  display: flex;
+  min-block-size: 3rem;
+  align-items: center;
+  gap: 0.45rem;
+  border: 1px solid var(--color-control-border);
+  border-radius: 0.55rem;
+  padding-inline: 0.75rem;
+  cursor: pointer;
+}
+
+.choices label:has(:checked) {
+  border-color: var(--color-primary);
+  font-weight: 700;
+}
+
+.choices input {
+  accent-color: var(--color-primary);
+}
+
+.saldo {
+  margin-block: 0.9rem 0;
+}
+
+.saldo strong {
+  margin-inline-start: 0.35rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.actions {
+  margin-block-start: 1rem;
+}
