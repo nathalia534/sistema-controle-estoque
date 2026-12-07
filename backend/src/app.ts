@@ -1,6 +1,13 @@
 import express, { type ErrorRequestHandler } from "express";
 import type { Pool } from "pg";
+import { criarAutenticacao } from "./autenticacao.js";
 import { criarRotasProdutos } from "./produtos.js";
+import { criarRotasMovimentacoes } from "./rotas-movimentacoes.js";
+
+interface OpcoesApp {
+  host?: string;
+  origemWeb?: string;
+}
 
 const tratarErros: ErrorRequestHandler = (erro: unknown, _req, res, next) => {
   if (res.headersSent) {
@@ -28,13 +35,13 @@ const tratarErros: ErrorRequestHandler = (erro: unknown, _req, res, next) => {
   }
 };
 
-export function criarApp(banco: Pick<Pool, "query">) {
+export function criarApp(banco: Pool, { host = "127.0.0.1", origemWeb = "http://localhost:8081" }: OpcoesApp = {}) {
   const app = express();
   app.disable("x-powered-by");
 
   app.use((req, res, next) => {
-    const host = req.hostname?.toLowerCase();
-    if (host !== "127.0.0.1" && host !== "localhost") {
+    const hostRecebido = req.hostname?.toLowerCase();
+    if (hostRecebido !== "127.0.0.1" && hostRecebido !== "localhost" && hostRecebido !== host) {
       res.status(403).json({ erro: "Acesso restrito ao ambiente local." });
       return;
     }
@@ -46,7 +53,35 @@ export function criarApp(banco: Pick<Pool, "query">) {
     res.json({ status: "ok" });
   });
 
-  app.use("/api/produtos", criarRotasProdutos(banco));
+  app.use("/api", (req, res, next) => {
+    res.set("Cache-Control", "no-store");
+    res.vary("Origin");
+    const origem = req.get("origin");
+    if (!origem) {
+      next();
+      return;
+    }
+
+    if (origem !== origemWeb) {
+      res.status(403).json({ erro: "Origem web não autorizada." });
+      return;
+    }
+
+    res.set("Access-Control-Allow-Origin", origemWeb);
+    res.set("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
+    res.set("Access-Control-Allow-Headers", "Authorization, Content-Type");
+    if (req.method === "OPTIONS") {
+      res.sendStatus(204);
+      return;
+    }
+
+    next();
+  });
+
+  const autenticacao = criarAutenticacao(banco);
+  app.use("/api/auth", autenticacao.rotas);
+  app.use("/api/produtos", autenticacao.exigirSessao, criarRotasProdutos(banco));
+  app.use("/api/movimentacoes", autenticacao.exigirSessao, criarRotasMovimentacoes(banco));
 
   app.use((_req, res) => {
     res.status(404).json({ erro: "Rota não encontrada." });
