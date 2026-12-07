@@ -1,11 +1,11 @@
-<header class="page-header">
-  <div>
+<header class="page-header panel info-panel">
+  <div class="page-heading">
     <h1>Controle de estoque</h1>
     <p>Consulte as quantidades disponíveis e registre entradas e saídas.</p>
   </div>
   <div class="actions">
     @if (auth.administrador()) {
-      <a class="button button-secondary" routerLink="/estoque/produtos/novo">Cadastrar produto</a>
+      <a class="button button-success" routerLink="/estoque/produtos/novo">Cadastrar produto</a>
     }
     <a class="button" routerLink="/estoque/movimentacao">Registrar movimentação</a>
   </div>
@@ -16,15 +16,17 @@
     <label for="stock-search">Pesquisar por nome ou código</label>
     <input #searchField id="stock-search" type="search" autocomplete="off" formControlName="search" />
   </div>
-  <label class="checkbox">
-    <input type="checkbox" formControlName="onlyLowStock" />
-    Somente estoque baixo
-  </label>
-  @if (filters.controls.search.value || filters.controls.onlyLowStock.value) {
-    <button type="button" class="button button-secondary" (click)="clearFilters(searchField)">
-      Limpar filtros
-    </button>
-  }
+  <div class="filter-actions">
+    <label class="checkbox">
+      <input type="checkbox" formControlName="onlyLowStock" />
+      Somente estoque baixo
+    </label>
+    @if (filters.controls.search.value || filters.controls.onlyLowStock.value) {
+      <button type="button" class="button button-secondary" (click)="clearFilters(searchField)">
+        Limpar filtros
+      </button>
+    }
+  </div>
 </div>
 
 <section aria-labelledby="stock-results">
@@ -48,23 +50,37 @@
           {{ result.filtered ? 'Nenhum produto corresponde aos filtros.' : 'Nenhum produto cadastrado.' }}
         </p>
       } @else {
-        <ul class="products" role="list">
-          @for (product of result.products; track product.id_produto) {
-            <li class="panel product">
-              <div>
-                <h3>{{ product.nome }}</h3>
-                <p class="product-meta">Código {{ product.codigo }} · Mínimo {{ product.estoque_minimo }}</p>
-                @if (product.estoque_baixo) {
-                  <p class="product-alert"><span aria-hidden="true">⚠</span> Estoque baixo</p>
-                }
-              </div>
-              <dl class="product-balance">
-                <dt>Quantidade disponível</dt>
-                <dd>{{ product.quantidade_atual }}</dd>
-              </dl>
-            </li>
-          }
-        </ul>
+        <div class="table-frame">
+          <table class="product-table" aria-labelledby="stock-results">
+            <thead>
+              <tr>
+                <th scope="col">Produto</th>
+                <th scope="col" class="quantity" aria-label="Quantidade disponível">
+                  <span class="quantity-label">Quantidade disponível</span>
+                </th>
+                <th scope="col" class="status">Situação</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (product of result.products; track product.id_produto) {
+                <tr>
+                  <th scope="row">
+                    <span class="product-name">{{ product.nome }}</span>
+                    <span class="product-meta">Código {{ product.codigo }} · Mínimo {{ product.estoque_minimo }}</span>
+                  </th>
+                  <td class="quantity stock-quantity">{{ product.quantidade_atual }}</td>
+                  <td class="status">
+                    @if (product.estoque_baixo) {
+                      <span class="product-alert"><span aria-hidden="true">⚠</span> Estoque baixo</span>
+                    } @else {
+                      <span class="status-normal">Regular</span>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
       }
     }
   }

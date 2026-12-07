@@ -6,6 +6,7 @@ import { ThemeService } from '../../core/theme.service';
   selector: 'app-theme-picker',
   standalone: true,
   templateUrl: './theme-picker.html',
+  styleUrl: './theme-picker.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ThemePicker {

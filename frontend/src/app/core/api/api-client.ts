@@ -4,9 +4,13 @@ import { catchError, throwError } from 'rxjs';
 
 import { ErroApi } from './erro-api';
 
+declare const ESTOQUE_API_BASE_URL: string | undefined;
+
 export const API_BASE_URL = new InjectionToken<string>('Endereço base da API', {
   providedIn: 'root',
-  factory: () => 'http://127.0.0.1:3000/api',
+  factory: () => typeof ESTOQUE_API_BASE_URL === 'string'
+    ? ESTOQUE_API_BASE_URL
+    : 'http://127.0.0.1:3000/api',
 });
 
 interface OpcoesRequisicao {

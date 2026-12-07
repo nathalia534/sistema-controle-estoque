@@ -1,18 +1,22 @@
 :host {
   display: block;
-  max-inline-size: 33rem;
+  max-inline-size: 31rem;
   margin-inline: auto;
 }
 
 h1 {
   margin: 0;
-  font-size: clamp(2rem, 5vw, 3rem);
-  line-height: 1.1;
+  font-size: clamp(1.85rem, 4vw, 2.6rem);
+  line-height: 1.15;
 }
 
 .introduction {
-  margin-block: 0.75rem 1.5rem;
-  color: var(--color-muted);
+  margin-block: 0.75rem 1rem;
+  border: 1px solid var(--color-info-border);
+  border-radius: 0.625rem;
+  padding: 0.75rem 1rem;
+  background: var(--color-info-background);
+  color: var(--color-info-text);
 }
 
 form,
@@ -24,6 +28,11 @@ form {
   gap: 1.25rem;
 }
 
+form > .field-error,
+.field > .field-error {
+  margin: 0;
+}
+
 .field {
   gap: 0.4rem;
 }
@@ -33,17 +42,36 @@ label {
 }
 
 .password-field {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 0.5rem;
+  position: relative;
 }
 
 .password-field input {
-  min-inline-size: 0;
+  padding-inline-end: 3.25rem;
 }
 
-.password-field button {
-  font-size: 0.875rem;
+.password-field input::-ms-reveal {
+  display: none;
+}
+
+.password-visibility {
+  --button-border: transparent;
+  --button-background: transparent;
+  --button-text: var(--color-muted);
+  --button-hover: var(--color-info-background);
+  --button-hover-text: var(--color-text);
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-end: 0.125rem;
+  display: grid;
+  place-items: center;
+  inline-size: 2.75rem;
+  min-block-size: 2.75rem;
+  padding: 0;
+  transform: translateY(-50%);
+}
+
+.password-visibility:focus-visible {
+  outline-offset: -3px;
 }
 
 .login-status {
@@ -53,3 +81,4 @@ label {
   overflow: hidden;
   clip-path: inset(50%);
 }
+

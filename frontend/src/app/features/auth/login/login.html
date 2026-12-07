@@ -50,12 +50,30 @@
           [attr.aria-describedby]="senhaInvalida ? 'login-senha-erro' : null"
         />
         <button
-          class="button-secondary"
+          class="password-visibility"
           type="button"
           aria-controls="login-senha"
+          [attr.aria-label]="senhaVisivel() ? 'Ocultar senha' : 'Mostrar senha'"
           (click)="alternarSenha()"
         >
-          {{ senhaVisivel() ? 'Ocultar senha' : 'Mostrar senha' }}
+          <svg
+            aria-hidden="true"
+            focusable="false"
+            width="20"
+            height="20"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6Z" />
+            <circle cx="12" cy="12" r="2.5" />
+            @if (senhaVisivel()) {
+              <path d="m3 3 18 18" />
+            }
+          </svg>
         </button>
       </div>
       @if (senhaInvalida) {

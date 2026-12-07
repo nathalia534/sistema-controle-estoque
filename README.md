@@ -61,6 +61,63 @@ No diretório do Angular, execute `npm.cmd run typecheck`, `npm.cmd test` e `npm
 
 O CI só aprova a verificação **Validações obrigatórias do MVP** quando os jobs do backend e do Angular passam. Para bloquear merges na branch principal quando o CI falhar, torne essa verificação obrigatória nas regras de proteção da branch no GitHub.
 
+## Publicação na Hostinger
+
+Em produção, o Express entrega o Angular compilado e a API em `/api` no mesmo domínio. O Angular usa essa URL relativa e o Express serve `index.html` ao atualizar uma rota interna. O processo de produção usa o PostgreSQL externo e a porta fornecida pela hospedagem.
+
+### Configuração do aplicativo no hPanel
+
+Use estas opções ao preparar o novo aplicativo na Hostinger Premium. A fonte prevista é a cópia privada do repositório oficial `nathalia534/sistema-controle-estoque` na conta `abnersoliveira`.
+
+| Campo | Valor |
+| --- | --- |
+| Root directory | `./`, a raiz que contém `backend/` e `frontend/` |
+| Framework preset | Express |
+| Runtime e Build Node version | Node.js 22.x, a partir de 22.12 |
+| Package manager | npm |
+| Build command | `npm run build` |
+| Entry file | `backend/dist/server.js`, relativo à raiz |
+| Output directory | Deixe o padrão do preset Express quando o campo estiver disponível. O Angular em `frontend/dist/estoque-frontend/browser/` é servido pelo Express. |
+| Domínio previsto | `gentle-skyblue-sheep-19.hostingersite.com` |
+
+O build instala os dois projetos pelos respectivos lockfiles e compila o Angular e o backend. Para reproduzi-lo, execute na raiz `npm ci` e `npm run build`. Com as variáveis abaixo, `npm start` executa a mesma entrada. Se o hPanel identificar o projeto como **Other**, selecione Express manualmente. Se o painel exigir uma pasta de saída isolada que exclua os dois projetos, confirme o formato de empacotamento antes de publicar. [Instalação de aplicativos Node.js na Hostinger](https://www.hostinger.com/support/how-to-deploy-a-nodejs-website-in-hostinger/) · [Monorepos na Hostinger](https://www.hostinger.com/support/how-to-deploy-monorepos-with-npm-yarn-or-pnpm-on-hostinger/)
+
+| Variável | Configuração |
+| --- | --- |
+| `NODE_ENV` | `production` |
+| `WEB_ORIGIN` | `https://gentle-skyblue-sheep-19.hostingersite.com`, enquanto esse for o domínio, sem barra final |
+| `DATABASE_URL` | URL privada do PostgreSQL externo, com banco e usuário definidos. Use o nome DNS do provedor e `sslmode=verify-full`. Codifique caracteres reservados na senha. |
+| `DATABASE_CA_PEM` | Opcional. Certificado CA em PEM fornecido pelo provedor, com quebras de linha reais, caso ele use uma CA privada. |
+| `PORT` | Valor injetado pela hospedagem. Em teste local, defina uma porta livre. |
+| `API_HOST` | Opcional. O padrão de produção é `0.0.0.0`. Use `127.0.0.1` em teste local. |
+| `TRUST_PROXY_ONE_HOP` | Opcional. Habilite com `true` somente após confirmar que todas as requisições chegam por um único proxy confiável, que controla o cabeçalho de IP e impede acesso direto ao processo. |
+
+O PostgreSQL externo usa TLS com verificação de certificado e nome do servidor. Use o painel de ambiente para os segredos. A borda da Hostinger termina o HTTPS. Confirme o certificado e o redirecionamento de HTTP para HTTPS antes de testar as contas. [TLS no node-postgres](https://node-postgres.com/features/ssl) · [HTTPS na Hostinger](https://www.hostinger.com/support/1583201-how-to-enable-or-disable-https-for-your-website-at-hostinger/) · [Express atrás de proxies](https://expressjs.com/en/guide/behind-proxies/)
+
+### Inicialização do PostgreSQL externo
+
+1. No banco dedicado, aplique [a migration inicial](backend/db/migrations/001_criar_tabelas_estoque.sql) uma vez, no schema `public`, pelo editor SQL do provedor. Ela cria `usuarios`, `produtos`, `movimentacoes_estoque` e seus índices em uma transação. Preserve os bancos de demonstração e de testes locais para seus respectivos usos.
+2. Configure a conexão de execução com uma conta dedicada ao aplicativo. Ela precisa de leitura de usuários, leitura e gravação dos produtos e inserção de movimentações. O bloqueio `FOR SHARE` sobre usuários requer também permissão de `UPDATE` em pelo menos uma coluna dessa tabela. Se usar uma conta separada para provisionamento, reserve a ela a inserção de usuários.
+3. Na raiz do repositório, após o build, use PowerShell 7 para cadastrar uma conta com nome funcional, login privado e senha exclusiva. Repita com `FUNCIONARIO` se precisar desse perfil. A senha é lida por um prompt oculto e armazenada como hash Argon2id. A operação preserva contas já cadastradas.
+
+```powershell
+$env:DATABASE_URL = Read-Host -MaskInput 'URL privada de provisionamento do PostgreSQL'
+$env:ESTOQUE_USUARIO_NOME = Read-Host 'Nome funcional da conta'
+$env:ESTOQUE_USUARIO_LOGIN = Read-Host 'Login'
+$env:ESTOQUE_USUARIO_PERFIL = 'ADMIN'
+Read-Host -MaskInput 'Senha exclusiva de pelo menos 16 caracteres' | node .\backend\dist\criar-usuario.js
+Remove-Item Env:DATABASE_URL
+```
+
+Se o provedor exigir uma CA privada, defina `DATABASE_CA_PEM` também nesse terminal. A aplicação carrega as contas já cadastradas. Para a hospedagem, mantenha as contas de demonstração e o script `demo:seed` reservados ao ambiente local.
+
+### Verificações após a publicação
+
+1. Confirme HTTPS e valide `GET /api/health`, que deve devolver `200` quando o processo responde, e `GET /api/health/ready`, que executa `SELECT 1` e devolve `503` se a conexão falhar. Use o primeiro para disponibilidade do processo e o segundo para monitorar a dependência do banco. Readiness confirma conectividade. O login e a consulta verificam as tabelas da migration.
+2. Abra `/login` diretamente e atualize a página após entrar nas rotas internas. A sessão fica em memória no navegador e a atualização pode pedir novo login. A preferência de alto contraste deve persistir.
+3. Com dados sintéticos autorizados, confira cadastro com ADMIN, acesso restrito com FUNCIONARIO, pesquisa, entrada e saída, saldo insuficiente e logout.
+4. Confirme nos logs da hospedagem que a porta de execução foi injetada, que o proxy entrega o host público e que a limitação de login identifica cada cliente como esperado. Ela aplica 10 tentativas por minuto por IP. Sem confiança no proxy, clientes atrás dele podem compartilhar o mesmo limite. As sessões e o contador de tentativas ficam em memória por processo e reiniciam a cada nova execução do Node.
+
 ## Situação do projeto
 
 MVP Angular disponível para demonstração local.

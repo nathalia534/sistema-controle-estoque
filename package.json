@@ -1,0 +1,12 @@
+{
+  "name": "sistema-controle-estoque",
+  "version": "1.0.0",
+  "private": true,
+  "engines": {
+    "node": "^22.12.0"
+  },
+  "scripts": {
+    "build": "npm --prefix frontend ci --include=dev && npm --prefix backend ci --include=dev && npm --prefix frontend run build && npm --prefix backend run build",
+    "start": "node backend/dist/server.js"
+  }
+}
