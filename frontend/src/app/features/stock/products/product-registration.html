@@ -1,0 +1,50 @@
+<header>
+  <h1>Cadastrar produto</h1>
+  <p>Defina o saldo inicial e a quantidade mínima do produto.</p>
+</header>
+
+@if (savedProduct(); as product) {
+  <section class="panel confirmation">
+    <p role="status">Produto cadastrado com sucesso.</p>
+    <h2>{{ product.nome }}</h2>
+    <p>Código {{ product.codigo }} · Quantidade inicial {{ product.quantidade_atual }}</p>
+    <a class="button" routerLink="/estoque">Voltar ao estoque</a>
+  </section>
+} @else {
+  <form #registrationForm class="panel" [formGroup]="form" (ngSubmit)="save()">
+    <fieldset [disabled]="saving()">
+      <legend class="form-legend">Dados do produto</legend>
+      <div class="fields">
+        @for (field of fields; track field.name) {
+          @let control = form.controls[field.name];
+          @let invalid = control.invalid && control.touched;
+          <div class="field" [class.field-number]="field.inputMode === 'numeric'">
+            <label [for]="field.name">{{ field.label }}</label>
+            <input
+              [id]="field.name"
+              [inputMode]="field.inputMode"
+              [formControlName]="field.name"
+              [attr.aria-invalid]="invalid ? 'true' : null"
+              [attr.aria-describedby]="invalid ? field.name + '-erro' : null"
+              autocomplete="off"
+              required
+            />
+            @if (invalid) {
+              <p class="field-error" [id]="field.name + '-erro'">{{ field.error }}</p>
+            }
+          </div>
+        }
+      </div>
+    </fieldset>
+    @if (errorMessage(); as error) {
+      <p class="field-error" role="alert">{{ error }}</p>
+    }
+    @if (saving()) {
+      <p role="status">Salvando produto…</p>
+    }
+    <div class="actions">
+      <button type="submit" [disabled]="saving()">Salvar produto</button>
+      <a class="button button-secondary" routerLink="/estoque">Cancelar</a>
+    </div>
+  </form>
+}

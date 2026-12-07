@@ -1,0 +1,73 @@
+<section aria-labelledby="login-title">
+  <h1 id="login-title">Entrar</h1>
+  <p class="introduction">Use sua conta para acessar o estoque e registrar movimentações.</p>
+
+  <form class="panel" [formGroup]="form" (ngSubmit)="entrar()" [attr.aria-busy]="enviando()">
+    @if (erro(); as mensagem) {
+      <p class="field-error" role="alert">{{ mensagem }}</p>
+    } @else if (auth.sessaoExpirada()) {
+      <p class="field-error" role="alert">Sua sessão terminou. Entre novamente para continuar.</p>
+    }
+
+    @let login = form.controls.login;
+    @let loginInvalido = login.touched && login.invalid;
+    <div class="field">
+      <label for="login-usuario">Usuário</label>
+      <input
+        id="login-usuario"
+        type="text"
+        formControlName="login"
+        autocomplete="username"
+        autocapitalize="none"
+        spellcheck="false"
+        required
+        [readOnly]="enviando()"
+        [attr.aria-invalid]="loginInvalido"
+        [attr.aria-describedby]="loginInvalido ? 'login-usuario-erro' : null"
+      />
+      @if (loginInvalido) {
+        <p id="login-usuario-erro" class="field-error" role="alert">
+          {{ login.hasError('required') ? 'Informe o usuário.' : 'Informe um usuário válido de até 100 caracteres.' }}
+        </p>
+      }
+    </div>
+
+    @let senha = form.controls.senha;
+    @let senhaInvalida = senha.touched && senha.invalid;
+    <div class="field">
+      <label for="login-senha">Senha</label>
+      <div class="password-field">
+        <input
+          id="login-senha"
+          [type]="senhaVisivel() ? 'text' : 'password'"
+          formControlName="senha"
+          autocomplete="current-password"
+          autocapitalize="none"
+          spellcheck="false"
+          required
+          [readOnly]="enviando()"
+          [attr.aria-invalid]="senhaInvalida"
+          [attr.aria-describedby]="senhaInvalida ? 'login-senha-erro' : null"
+        />
+        <button
+          class="button-secondary"
+          type="button"
+          aria-controls="login-senha"
+          (click)="alternarSenha()"
+        >
+          {{ senhaVisivel() ? 'Ocultar senha' : 'Mostrar senha' }}
+        </button>
+      </div>
+      @if (senhaInvalida) {
+        <p id="login-senha-erro" class="field-error" role="alert">
+          {{ senha.hasError('required') ? 'Informe a senha.' : 'A senha informada está em um formato inválido.' }}
+        </p>
+      }
+    </div>
+
+    <button type="submit" [disabled]="enviando()">
+      {{ enviando() ? 'Entrando…' : 'Entrar' }}
+    </button>
+  </form>
+  <span role="status" class="login-status">{{ enviando() ? 'Verificando acesso.' : '' }}</span>
+</section>

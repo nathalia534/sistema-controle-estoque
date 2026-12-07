@@ -1,0 +1,72 @@
+<h1>Resultado da movimentação</h1>
+
+@if (confirmacao; as resultado) {
+  <p class="result-status" role="status">Movimentação registrada com sucesso.</p>
+  <section class="panel" aria-labelledby="movement-result-product">
+    <h2 id="movement-result-product">{{ resultado.produto.nome }}</h2>
+    <p class="muted">Código {{ resultado.produto.codigo }}</p>
+    <dl class="metrics">
+      <div>
+        <dt>Tipo da operação</dt>
+        <dd>{{ resultado.tipo === 'ENTRADA' ? 'Entrada' : 'Saída' }}</dd>
+      </div>
+      <div>
+        <dt>Quantidade registrada</dt>
+        <dd>{{ resultado.quantidade }}</dd>
+      </div>
+      <div>
+        <dt>Estoque anterior</dt>
+        <dd class="balance">{{ resultado.estoque_anterior }}</dd>
+      </div>
+      <div>
+        <dt>Estoque atualizado</dt>
+        <dd class="balance">{{ resultado.estoque_atualizado }}</dd>
+      </div>
+    </dl>
+  </section>
+} @else {
+  <p>Nenhuma movimentação foi confirmada nesta tela.</p>
+}
+
+<div class="actions">
+  <a class="button" routerLink="/estoque/movimentacao">Nova movimentação</a>
+  <a class="button button-secondary" routerLink="/estoque">Voltar ao estoque</a>
+</div>
+
+@if (confirmacao) {
+  <section class="low-stock" aria-labelledby="movement-stock-alerts">
+    <h2 id="movement-stock-alerts">Produtos com estoque baixo</h2>
+    @let consulta = alertas();
+    @switch (consulta.estado) {
+      @case ('carregando') {
+        <p role="status">Consultando alertas…</p>
+      }
+      @case ('erro') {
+        <p class="field-error" role="alert">{{ consulta.mensagem }}</p>
+        <button class="button-secondary" type="button" (click)="carregarAlertas()">
+          Tentar consultar novamente
+        </button>
+      }
+      @case ('pronto') {
+        @if (consulta.produtos.length === 0) {
+          <p role="status">Nenhum produto está com estoque baixo.</p>
+        } @else {
+          <ul class="stock-list">
+            @for (produto of consulta.produtos; track produto.id_produto) {
+              <li class="panel stock-item">
+                <div>
+                  <strong>{{ produto.nome }}</strong>
+                  <p class="muted">
+                    Código {{ produto.codigo }} · Atual {{ produto.quantidade_atual }}
+                    · Mínimo {{ produto.estoque_minimo }}
+                  </p>
+                </div>
+                <span class="stock-warning">Estoque baixo</span>
+              </li>
+            }
+          </ul>
+        }
+      }
+    }
+  </section>
+}

@@ -1,0 +1,55 @@
+:host {
+  display: block;
+  max-inline-size: 33rem;
+  margin-inline: auto;
+}
+
+h1 {
+  margin: 0;
+  font-size: clamp(2rem, 5vw, 3rem);
+  line-height: 1.1;
+}
+
+.introduction {
+  margin-block: 0.75rem 1.5rem;
+  color: var(--color-muted);
+}
+
+form,
+.field {
+  display: grid;
+}
+
+form {
+  gap: 1.25rem;
+}
+
+.field {
+  gap: 0.4rem;
+}
+
+label {
+  font-weight: 700;
+}
+
+.password-field {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.5rem;
+}
+
+.password-field input {
+  min-inline-size: 0;
+}
+
+.password-field button {
+  font-size: 0.875rem;
+}
+
+.login-status {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}

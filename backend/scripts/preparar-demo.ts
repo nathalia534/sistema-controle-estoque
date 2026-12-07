@@ -41,11 +41,10 @@ async function prepararDemo() {
 
   await cliente.connect();
   try {
-    const { rows: [destino] } = await cliente.query<{ banco: string; endereco: string }>(`
-      SELECT current_database() AS banco, host(inet_server_addr()) AS endereco
-    `);
-    if (destino?.banco !== "estoque_demo" || destino.endereco !== "127.0.0.1") {
-      throw new ErroDemo("A inicialização exige o banco estoque_demo na interface local.");
+    // O encaminhamento do Docker pode apresentar o IP interno do contêiner ao PostgreSQL.
+    const { rows: [destino] } = await cliente.query<{ banco: string }>("SELECT current_database() AS banco");
+    if (destino?.banco !== "estoque_demo") {
+      throw new ErroDemo("A inicialização exige o banco estoque_demo.");
     }
 
     // O bloqueio da sessão cobre a migration e a inserção, inclusive em execuções simultâneas.

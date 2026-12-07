@@ -1,0 +1,123 @@
+<h1>Registrar movimentação</h1>
+<p class="intro">Selecione o produto e informe a operação e a quantidade.</p>
+
+<form [formGroup]="form" (ngSubmit)="confirmar()" novalidate>
+  <div class="movement-grid">
+    <section class="panel" aria-labelledby="movement-product">
+      <h2 id="movement-product">Produto</h2>
+      @let estadoConsulta = consulta();
+      @switch (estadoConsulta.estado) {
+        @case ('carregando') {
+          <p role="status">Carregando produtos…</p>
+        }
+        @case ('erro') {
+          <p role="alert" class="field-error">{{ estadoConsulta.mensagem }}</p>
+          <button class="button-secondary" type="button" (click)="carregarProdutos()">
+            Tentar novamente
+          </button>
+        }
+        @case ('pronta') {
+          @if (produtos().length === 0) {
+            <p role="status">Nenhum produto disponível para movimentação.</p>
+          } @else {
+            <fieldset class="inputs" [disabled]="enviando()">
+              <div class="field">
+                <label for="movimento-busca">Buscar produto por nome ou código</label>
+                <input id="movimento-busca" type="search" [formControl]="busca" />
+              </div>
+              <div class="field">
+                <label for="movimento-produto">Selecionar produto</label>
+                <select
+                  #campoProduto
+                  id="movimento-produto"
+                  formControlName="id_produto"
+                  required
+                  [attr.aria-invalid]="produtoInvalido ? 'true' : null"
+                  [attr.aria-describedby]="produtoInvalido ? 'movimento-produto-erro' : null"
+                >
+                  <option [ngValue]="null">Escolha um produto</option>
+                  @for (item of produtosFiltrados(); track item.id_produto) {
+                    <option [ngValue]="item.id_produto">{{ item.nome }} · Código {{ item.codigo }}</option>
+                  }
+                </select>
+                @if (produtosFiltrados().length === 0) {
+                  <p role="status">Nenhum produto corresponde à busca.</p>
+                }
+                @if (produtoInvalido) {
+                  <p id="movimento-produto-erro" class="field-error" role="alert">Selecione um produto.</p>
+                }
+              </div>
+            </fieldset>
+            @if (produto(); as selecionado) {
+              <p id="movimento-saldo" class="saldo" role="status">
+                Quantidade disponível <strong>{{ selecionado.quantidade_atual }}</strong>
+              </p>
+            }
+          }
+        }
+      }
+    </section>
+
+    <section class="panel" aria-labelledby="movement-details">
+      <h2 id="movement-details">Operação</h2>
+      <fieldset class="inputs" [disabled]="enviando()">
+        <fieldset class="operation">
+          <legend>Tipo de operação</legend>
+          <div class="choices">
+            <label>
+              <input type="radio" name="tipo" formControlName="tipo" value="ENTRADA" />
+              Entrada
+            </label>
+            <label>
+              <input type="radio" name="tipo" formControlName="tipo" value="SAIDA" />
+              Saída
+            </label>
+          </div>
+        </fieldset>
+        <div class="field">
+          <label for="movimento-quantidade">Quantidade</label>
+          <input
+            #campoQuantidade
+            id="movimento-quantidade"
+            type="text"
+            inputmode="numeric"
+            formControlName="quantidade"
+            required
+            [attr.aria-invalid]="quantidadeInvalida || excedeSaldo() ? 'true' : null"
+            [attr.aria-describedby]="
+              quantidadeInvalida || excedeSaldo()
+                ? 'movimento-quantidade-erro'
+                : produto() ? 'movimento-saldo' : null
+            "
+          />
+          @if (quantidadeInvalida) {
+            <p id="movimento-quantidade-erro" class="field-error" role="alert">
+              Informe uma quantidade inteira de 1 a 2.147.483.647.
+            </p>
+          } @else if (excedeSaldo()) {
+            <p id="movimento-quantidade-erro" class="field-error" role="alert">
+              @if (produto()?.quantidade_atual === 0) {
+                Nenhuma unidade está disponível para saída.
+              } @else {
+                Estoque insuficiente para esta saída. Informe uma quantidade de até {{ produto()?.quantidade_atual }}.
+              }
+            </p>
+          }
+        </div>
+      </fieldset>
+    </section>
+  </div>
+
+  @if (erroEnvio(); as mensagem) {
+    <p class="field-error" role="alert">{{ mensagem }}</p>
+  }
+  @if (enviando()) {
+    <p role="status">Confirmando movimentação…</p>
+  }
+  <div class="actions">
+    <button type="submit" [disabled]="enviando() || produtos().length === 0">Confirmar</button>
+    <button class="button-secondary" type="button" routerLink="/estoque" [disabled]="enviando()">
+      Cancelar
+    </button>
+  </div>
+</form>

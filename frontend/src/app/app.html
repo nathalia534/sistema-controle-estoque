@@ -1,0 +1,29 @@
+<a class="skip-link" href="#conteudo" (click)="$event.preventDefault(); main.focus()">
+  Ir para o conteúdo
+</a>
+
+<header class="site-header">
+  <div class="frame site-header-content">
+    <a class="brand" routerLink="/">
+      <span class="brand-mark" aria-hidden="true">CE</span>
+      <span>Sistema de Controle de Estoque</span>
+    </a>
+    <div class="header-controls">
+      <app-theme-picker />
+      @if (auth.usuario()) {
+        <button class="button-secondary" type="button" (click)="logout()">Sair</button>
+      }
+    </div>
+  </div>
+</header>
+
+<main #main class="frame site-main" id="conteudo" tabindex="-1">
+  @if (auth.usuario(); as user) {
+    <p class="session">
+      {{ user.nome }} · {{ user.perfil === 'ADMIN' ? 'Administrador' : 'Funcionário' }}
+    </p>
+  } @else if (logoutError()) {
+    <p class="panel field-error" role="alert">{{ logoutError() }}</p>
+  }
+  <router-outlet (activate)="main.focus()" />
+</main>

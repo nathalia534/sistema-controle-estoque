@@ -1,0 +1,71 @@
+<header class="page-header">
+  <div>
+    <h1>Controle de estoque</h1>
+    <p>Consulte as quantidades disponíveis e registre entradas e saídas.</p>
+  </div>
+  <div class="actions">
+    @if (auth.administrador()) {
+      <a class="button button-secondary" routerLink="/estoque/produtos/novo">Cadastrar produto</a>
+    }
+    <a class="button" routerLink="/estoque/movimentacao">Registrar movimentação</a>
+  </div>
+</header>
+
+<div class="panel filters" role="search" aria-label="Filtrar produtos" [formGroup]="filters">
+  <div class="search-field">
+    <label for="stock-search">Pesquisar por nome ou código</label>
+    <input #searchField id="stock-search" type="search" autocomplete="off" formControlName="search" />
+  </div>
+  <label class="checkbox">
+    <input type="checkbox" formControlName="onlyLowStock" />
+    Somente estoque baixo
+  </label>
+  @if (filters.controls.search.value || filters.controls.onlyLowStock.value) {
+    <button type="button" class="button button-secondary" (click)="clearFilters(searchField)">
+      Limpar filtros
+    </button>
+  }
+</div>
+
+<section aria-labelledby="stock-results">
+  <h2 #resultsHeading id="stock-results" tabindex="-1">Produtos em estoque</h2>
+  @let result = lookup();
+  @switch (result.status) {
+    @case ('loading') {
+      <p class="panel" role="status">Carregando produtos…</p>
+    }
+    @case ('error') {
+      <div class="panel">
+        <p class="stock-error" role="alert">{{ result.message }}</p>
+        <button type="button" class="button button-secondary" (click)="retry(resultsHeading)">
+          Tentar novamente
+        </button>
+      </div>
+    }
+    @case ('ready') {
+      @if (result.products.length === 0) {
+        <p class="panel" role="status">
+          {{ result.filtered ? 'Nenhum produto corresponde aos filtros.' : 'Nenhum produto cadastrado.' }}
+        </p>
+      } @else {
+        <ul class="products" role="list">
+          @for (product of result.products; track product.id_produto) {
+            <li class="panel product">
+              <div>
+                <h3>{{ product.nome }}</h3>
+                <p class="product-meta">Código {{ product.codigo }} · Mínimo {{ product.estoque_minimo }}</p>
+                @if (product.estoque_baixo) {
+                  <p class="product-alert"><span aria-hidden="true">⚠</span> Estoque baixo</p>
+                }
+              </div>
+              <dl class="product-balance">
+                <dt>Quantidade disponível</dt>
+                <dd>{{ product.quantidade_atual }}</dd>
+              </dl>
+            </li>
+          }
+        </ul>
+      }
+    }
+  }
+</section>

@@ -1,0 +1,79 @@
+:host {
+  display: block;
+}
+
+h1 {
+  margin-block: 0 0.75rem;
+  font-size: clamp(1.85rem, 4vw, 2.6rem);
+  line-height: 1.15;
+}
+
+h2 {
+  margin-block: 0 0.25rem;
+  font-size: 1.25rem;
+}
+
+.muted {
+  margin: 0;
+  color: var(--color-muted);
+}
+
+.result-status {
+  margin-block: 0 1rem;
+  font-weight: 650;
+}
+
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  gap: 0.85rem;
+  margin-block: 1rem 0;
+}
+
+dt {
+  color: var(--color-muted);
+}
+
+dd {
+  margin: 0;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.balance {
+  font-size: 1.6rem;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-block-start: 1rem;
+}
+
+.low-stock {
+  margin-block-start: 1.5rem;
+}
+
+.stock-list {
+  display: grid;
+  gap: 0.75rem;
+  padding: 0;
+  list-style: none;
+}
+
+.stock-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.4rem 0.85rem;
+}
+
+.stock-warning {
+  border-radius: 0.45rem;
+  padding: 0.2rem 0.5rem;
+  background: var(--color-alert-background);
+  color: var(--color-alert-text);
+  font-weight: 700;
+}
