@@ -1,0 +1,104 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    name: Backend - build, testes e cobertura
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: backend
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: estoque_teste
+          POSTGRES_USER: estoque_teste
+          POSTGRES_PASSWORD: estoque_teste_ci
+        ports:
+          - '5432'
+        options: >-
+          --health-cmd "pg_isready -h 127.0.0.1 -U estoque_teste -d estoque_teste"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+
+    steps:
+      - name: Obter o código
+        uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Configurar Node.js 22
+        uses: actions/setup-node@v7.2.0
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+
+      - name: Instalar dependências do backend
+        run: npm ci
+
+      - name: Verificar TypeScript do backend
+        run: npm run check
+
+      - name: Compilar o backend
+        run: npm run build
+
+      - name: Executar testes unitários e de integração com cobertura
+        env:
+          TEST_DATABASE_URL: postgresql://estoque_teste:estoque_teste_ci@127.0.0.1:${{ job.services.postgres.ports['5432'] }}/estoque_teste?sslmode=disable
+        run: time npm run test:coverage
+
+      - name: Publicar relatório de cobertura
+        if: ${{ !cancelled() && hashFiles('backend/coverage/coverage-summary.json') != '' }}
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: backend-coverage
+          path: |
+            backend/coverage/
+            !backend/coverage/tmp/**
+
+  mobile:
+    name: Expo - checagem TypeScript
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: mobile
+
+    steps:
+      - name: Obter o código
+        uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Configurar Node.js 22
+        uses: actions/setup-node@v7.2.0
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+
+      - name: Instalar dependências do aplicativo
+        run: npm ci
+
+      - name: Gerar tipos do Expo
+        env:
+          EXPO_OFFLINE: '1'
+          EXPO_NO_TELEMETRY: '1'
+        run: npm exec --offline -- expo customize tsconfig.json
+
+      - name: Verificar TypeScript do Expo
+        run: npm exec --offline -- tsc --noEmit
