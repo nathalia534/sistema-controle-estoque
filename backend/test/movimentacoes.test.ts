@@ -242,8 +242,8 @@ test("duas entradas concorrentes acumulam estoque sem perder atualizações", as
   assert.deepEqual(await lerEstado(id_produto), { saldo: 13, movimentacoes: [registro, registro] });
 });
 
-async function comApi(executar: (base: string) => Promise<void>) {
-  const servidor = criarApp(banco).listen(0, "127.0.0.1");
+async function comApi(executar: (base: string) => Promise<void>, conexao = banco) {
+  const servidor = criarApp(conexao).listen(0, "127.0.0.1");
   try {
     await once(servidor, "listening");
     const endereco = servidor.address();
@@ -255,6 +255,29 @@ async function comApi(executar: (base: string) => Promise<void>) {
     });
   }
 }
+
+test("informa processo e PostgreSQL disponíveis sem exigir credenciais", async () => {
+  await comApi(async (base) => {
+    for (const rota of ["/health", "/health/ready"]) {
+      const resposta = await fetch(base + rota);
+      assert.equal(resposta.status, 200);
+      assert.equal(resposta.headers.get("cache-control"), "no-store");
+      assert.deepEqual(await resposta.json(), { status: "ok" });
+    }
+  });
+});
+
+test("mantém liveness e retorna readiness 503 sem detalhes quando o banco está indisponível", async () => {
+  const indisponivel = new Pool({ connectionString });
+  await indisponivel.end();
+  await comApi(async (base) => {
+    const processo = await fetch(base + "/health");
+    assert.equal(processo.status, 200);
+    const banco = await fetch(base + "/health/ready");
+    assert.equal(banco.status, 503);
+    assert.deepEqual(await banco.json(), { status: "indisponivel" });
+  }, indisponivel);
+});
 
 async function criarUsuarioApi(perfil: "ADMIN" | "FUNCIONARIO", ativo = true) {
   const login = randomUUID();

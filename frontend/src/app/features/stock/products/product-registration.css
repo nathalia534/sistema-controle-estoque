@@ -1,19 +1,23 @@
 :host {
   display: grid;
-  max-inline-size: 43rem;
-  gap: 1.25rem;
+  max-inline-size: 46rem;
+  gap: 1rem;
   margin-inline: auto;
 }
 
 h1 {
   margin: 0;
-  font-size: clamp(1.7rem, 4vw, 2.5rem);
+  font-size: clamp(1.85rem, 4vw, 2.6rem);
   line-height: 1.15;
 }
 
 header p {
-  margin: 0.5rem 0 0;
-  color: var(--color-muted);
+  margin: 0.75rem 0 0;
+  border: 1px solid var(--color-info-border);
+  border-radius: 0.625rem;
+  padding: 0.75rem 1rem;
+  background: var(--color-info-background);
+  color: var(--color-info-text);
 }
 
 fieldset {
@@ -24,7 +28,7 @@ fieldset {
 }
 
 .form-legend {
-  margin-block-end: 0.875rem;
+  margin-block-end: 1rem;
   padding: 0;
   font-size: 1.125rem;
   font-weight: 700;
@@ -59,10 +63,15 @@ fieldset {
   display: flex;
   flex-wrap: wrap;
   gap: 0.75rem;
-  margin-block-start: 1.25rem;
+  margin-block-start: 1.5rem;
+  border-block-start: 1px solid var(--color-border);
+  padding-block-start: 1rem;
 }
 
 .confirmation {
+  border-color: var(--color-info-border);
+  background: var(--color-info-background);
+  color: var(--color-info-text);
   overflow-wrap: anywhere;
 }
 
@@ -79,5 +88,11 @@ fieldset {
 @media (max-width: 33rem) {
   .fields {
     grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 24rem) {
+  .actions > * {
+    flex: 1 1 100%;
   }
 }

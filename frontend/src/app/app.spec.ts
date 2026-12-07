@@ -44,10 +44,13 @@ describe('Aplicação de estoque', () => {
     const toggle = page.querySelector<HTMLButtonElement>('header button[aria-pressed]')!;
 
     expect(page.getAttribute('data-theme')).toBe('default');
+    expect(toggle.getAttribute('aria-label')).toBe('Alto contraste');
+    expect(toggle.getAttribute('aria-pressed')).toBe('false');
     toggle.click();
     await fixture.whenStable();
 
     expect(page.getAttribute('data-theme')).toBe('contrast');
+    expect(toggle.getAttribute('aria-label')).toBe('Alto contraste');
     expect(toggle.getAttribute('aria-pressed')).toBe('true');
     expect(localStorage.getItem(storageKey)).toBe('contrast');
 

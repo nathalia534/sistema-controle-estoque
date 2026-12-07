@@ -48,17 +48,20 @@ describe('Login', () => {
   it('mostra e oculta a senha pelo botão do campo', async () => {
     const senha = tela.querySelector<HTMLInputElement>('#login-senha')!;
     const alternar = tela.querySelector<HTMLButtonElement>('button[aria-controls="login-senha"]')!;
+    preencher('#login-senha', 'senha de teste');
     expect(senha.type).toBe('password');
+    expect(alternar.getAttribute('aria-label')).toBe('Mostrar senha');
 
     alternar.click();
     await fixture.whenStable();
     expect(senha.type).toBe('text');
-    expect(alternar.textContent).toContain('Ocultar senha');
+    expect(senha.value).toBe('senha de teste');
+    expect(alternar.getAttribute('aria-label')).toBe('Ocultar senha');
 
     alternar.click();
     await fixture.whenStable();
     expect(senha.type).toBe('password');
-    expect(alternar.textContent).toContain('Mostrar senha');
+    expect(alternar.getAttribute('aria-label')).toBe('Mostrar senha');
   });
 
   it('bloqueia o envio durante o login e informa falha de conexão', async () => {

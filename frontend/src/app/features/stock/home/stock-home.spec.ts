@@ -45,9 +45,9 @@ describe('Consulta de estoque', () => {
 
     expect(page.querySelector('h1')?.textContent).toBe('Controle de estoque');
     expect(page.querySelector('a[href="/estoque/produtos/novo"]')?.textContent).toContain('Cadastrar produto');
-    expect(page.querySelector('li')?.textContent).toContain('Estoque baixo');
-    expect(page.querySelector('li dt')?.textContent).toBe('Quantidade disponível');
-    expect(page.querySelector('li dd')?.textContent).toBe('3');
+    expect(page.querySelector('tbody tr')?.textContent).toContain('Estoque baixo');
+    expect(page.querySelector('thead .quantity')?.textContent).toBe('Quantidade disponível');
+    expect(page.querySelector('tbody .stock-quantity')?.textContent).toBe('3');
   });
 
   it('consulta por nome ou código e estoque baixo, descartando resultados anteriores', async () => {

@@ -1,0 +1,26 @@
+.theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: var(--header-button-size, 3rem);
+  gap: 0.5rem;
+}
+
+.theme-toggle svg {
+  flex: none;
+}
+
+.theme-toggle[aria-pressed='true'] svg {
+  transform: rotate(180deg);
+}
+
+@media (max-width: 40rem) {
+  .theme-toggle {
+    inline-size: var(--header-button-size, 3rem);
+    padding-inline: 0;
+  }
+
+  .theme-label {
+    display: none;
+  }
+}
