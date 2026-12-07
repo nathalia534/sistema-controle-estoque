@@ -1,98 +1,149 @@
-import * as Device from 'expo-device';
-import { Platform, StyleSheet } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useState } from 'react';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
-import { AnimatedIcon } from '@/components/animated-icon';
-import { HintRow } from '@/components/hint-row';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { WebBadge } from '@/components/web-badge';
-import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
+import { ErroApi, type Produto } from '@/estoque/api';
+import { useEstoque } from '@/estoque/contexto';
+import { Botao, Campo, Cartao, Mensagem, Tela, Texto, usePaleta } from '@/estoque/ui';
 
-function getDevMenuHint() {
-  if (Platform.OS === 'web') {
-    return <ThemedText type="small">use browser devtools</ThemedText>;
-  }
-  if (Device.isDevice) {
-    return (
-      <ThemedText type="small">
-        shake device or press <ThemedText type="code">m</ThemedText> in terminal
-      </ThemedText>
-    );
-  }
-  const shortcut = Platform.OS === 'android' ? 'cmd+m (or ctrl+m)' : 'cmd+d';
-  return (
-    <ThemedText type="small">
-      press <ThemedText type="code">{shortcut}</ThemedText>
-    </ThemedText>
+type Consulta =
+  | { estado: 'carregando'; atualizando?: boolean }
+  | { estado: 'erro'; mensagem: string }
+  | { estado: 'pronta'; produtos: Produto[] };
+
+export default function EstoqueScreen() {
+  const { listarProdutos, usuario } = useEstoque();
+  const paleta = usePaleta();
+  const [busca, setBusca] = useState('');
+  const [somenteBaixo, setSomenteBaixo] = useState(false);
+  const [consulta, setConsulta] = useState<Consulta>({ estado: 'carregando' });
+  const [tentativa, setTentativa] = useState(0);
+
+  useFocusEffect(
+    useCallback(() => {
+      const controle = new AbortController();
+      const termo = busca.trim();
+      setConsulta({ estado: 'carregando', atualizando: tentativa > 0 });
+      const espera = setTimeout(async () => {
+        try {
+          const produtos = await listarProdutos(
+            { busca: termo || undefined, estoqueBaixo: somenteBaixo || undefined },
+            controle.signal,
+          );
+          if (!controle.signal.aborted) setConsulta({ estado: 'pronta', produtos });
+        } catch (erro) {
+          if (!controle.signal.aborted) {
+            setConsulta({
+              estado: 'erro',
+              mensagem: erro instanceof ErroApi ? erro.message : 'Não foi possível consultar o estoque.',
+            });
+          }
+        }
+      }, termo ? 300 : 0);
+
+      return () => {
+        clearTimeout(espera);
+        controle.abort();
+      };
+    }, [busca, listarProdutos, somenteBaixo, tentativa]),
   );
-}
 
-export default function HomeScreen() {
   return (
-    <ThemedView style={styles.container}>
-      <SafeAreaView style={styles.safeArea}>
-        <ThemedView style={styles.heroSection}>
-          <AnimatedIcon />
-          <ThemedText type="title" style={styles.title}>
-            Welcome to&nbsp;Expo
-          </ThemedText>
-        </ThemedView>
+    <Tela titulo="Controle de estoque" subtitulo="Consulte as quantidades disponíveis e registre entradas e saídas.">
+      <View style={styles.linhaAcoes}>
+        <Botao titulo="Registrar movimentação" onPress={() => router.push('/movimentacao')} />
+        {usuario?.perfil === 'ADMIN' && (
+          <Botao titulo="Cadastrar produto" variante="secundario" onPress={() => router.push('/cadastro')} />
+        )}
+      </View>
 
-        <ThemedText type="code" style={styles.code}>
-          get started
-        </ThemedText>
-
-        <ThemedView type="backgroundElement" style={styles.stepContainer}>
-          <HintRow
-            title="Try editing"
-            hint={<ThemedText type="code">src/app/index.tsx</ThemedText>}
+      <View style={[styles.ferramentas, { borderColor: paleta.borda, backgroundColor: paleta.superficie }]}>
+        <Campo
+          rotulo="Pesquisar por nome ou código"
+          value={busca}
+          onChangeText={setBusca}
+          placeholder="Ex. Arroz ou 001"
+          autoCapitalize="none"
+          autoCorrect={false}
+          returnKeyType="search"
+        />
+        <View style={styles.linhaAcoes}>
+          <Botao
+            titulo="Somente estoque baixo"
+            variante="secundario"
+            selecionado={somenteBaixo}
+            onPress={() => setSomenteBaixo((atual) => !atual)}
           />
-          <HintRow title="Dev tools" hint={getDevMenuHint()} />
-          <HintRow
-            title="Fresh start"
-            hint={<ThemedText type="code">npm run reset-project</ThemedText>}
-          />
-        </ThemedView>
+          {(busca.length > 0 || somenteBaixo) && (
+            <Botao
+              titulo="Limpar filtros"
+              variante="secundario"
+              onPress={() => {
+                setBusca('');
+                setSomenteBaixo(false);
+              }}
+            />
+          )}
+        </View>
+      </View>
 
-        {Platform.OS === 'web' && <WebBadge />}
-      </SafeAreaView>
-    </ThemedView>
+      {consulta.estado === 'carregando' && (
+        <View style={styles.estadoCarregando} accessibilityLiveRegion="polite">
+          <ActivityIndicator color={paleta.primaria} />
+          <Texto>{consulta.atualizando ? 'Atualizando produtos…' : 'Carregando produtos…'}</Texto>
+        </View>
+      )}
+
+      {consulta.estado === 'erro' && (
+        <View style={styles.lista}>
+          <Mensagem tipo="erro">{consulta.mensagem}</Mensagem>
+          <Botao titulo="Tentar novamente" variante="secundario" onPress={() => setTentativa((valor) => valor + 1)} />
+        </View>
+      )}
+
+      {consulta.estado === 'pronta' && (
+        <View style={styles.lista}>
+          <Texto tipo="forte" accessibilityRole="header">Produtos em estoque</Texto>
+          {consulta.produtos.length === 0 ? (
+            <Mensagem tipo="info">
+              {busca.trim() || somenteBaixo ? 'Nenhum produto corresponde aos filtros.' : 'Nenhum produto cadastrado.'}
+            </Mensagem>
+          ) : consulta.produtos.map((produto) => (
+            <Cartao key={produto.id_produto}>
+              <View style={styles.produtoLinha}>
+                <View style={styles.identificacao}>
+                  <Texto tipo="forte">{produto.nome}</Texto>
+                  <Texto tipo="muted">Código {produto.codigo} · Mínimo {produto.estoque_minimo}</Texto>
+                  {produto.estoque_baixo && (
+                    <Texto
+                      accessibilityLabel="Atenção, estoque baixo"
+                      style={[styles.alerta, { color: paleta.alertaTexto, backgroundColor: paleta.alertaFundo }]}
+                    >
+                      ⚠ Estoque baixo
+                    </Texto>
+                  )}
+                </View>
+                <View style={styles.saldo}>
+                  <Texto tipo="muted">Quantidade disponível</Texto>
+                  <Texto tipo="titulo" style={styles.quantidade}>{produto.quantidade_atual}</Texto>
+                </View>
+              </View>
+            </Cartao>
+          ))}
+        </View>
+      )}
+    </Tela>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    justifyContent: 'center',
-    flexDirection: 'row',
-  },
-  safeArea: {
-    flex: 1,
-    paddingHorizontal: Spacing.four,
-    alignItems: 'center',
-    gap: Spacing.three,
-    paddingBottom: BottomTabInset + Spacing.three,
-    maxWidth: MaxContentWidth,
-  },
-  heroSection: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    flex: 1,
-    paddingHorizontal: Spacing.four,
-    gap: Spacing.four,
-  },
-  title: {
-    textAlign: 'center',
-  },
-  code: {
-    textTransform: 'uppercase',
-  },
-  stepContainer: {
-    gap: Spacing.three,
-    alignSelf: 'stretch',
-    paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.four,
-    borderRadius: Spacing.four,
-  },
+  linhaAcoes: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, alignItems: 'center' },
+  ferramentas: { gap: 11, padding: 14, borderWidth: 1, borderRadius: 12 },
+  lista: { gap: 10 },
+  estadoCarregando: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8 },
+  produtoLinha: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
+  identificacao: { flexGrow: 1, flexBasis: 210, minWidth: 0, gap: 4 },
+  saldo: { alignItems: 'flex-start', gap: 2 },
+  quantidade: { fontSize: 28, lineHeight: 34, fontVariant: ['tabular-nums'] },
+  alerta: { alignSelf: 'flex-start', borderRadius: 6, overflow: 'hidden', paddingHorizontal: 7, paddingVertical: 3, fontWeight: '700' },
 });

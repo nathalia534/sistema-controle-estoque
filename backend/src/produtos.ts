@@ -1,5 +1,7 @@
-import { json, Router } from "express";
+import { Router } from "express";
 import type { Pool } from "pg";
+import { exigirAdmin } from "./autenticacao.js";
+import { receberJson } from "./http.js";
 import { inteiroNaoNegativo } from "./validacao.js";
 
 interface Produto {
@@ -62,12 +64,7 @@ export function criarRotasProdutos(banco: Pick<Pool, "query">) {
     res.json(rows);
   });
 
-  rotas.post<{}, Produto | { erro: string }, unknown>("/", json({ limit: "16kb" }), async (req, res) => {
-    if (req.is("application/json") === false) {
-      res.status(415).json({ erro: "Envie o corpo como application/json." });
-      return;
-    }
-
+  rotas.post<{}, Produto | { erro: string }, unknown>("/", exigirAdmin, ...receberJson, async (req, res) => {
     if (typeof req.body !== "object" || req.body === null || Array.isArray(req.body)) {
       res.status(400).json({ erro: "O corpo da requisição deve ser um objeto JSON." });
       return;

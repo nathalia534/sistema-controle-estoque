@@ -1,18 +1,38 @@
-import { DarkTheme, DefaultTheme, ThemeProvider } from 'expo-router';
-import * as SplashScreen from 'expo-splash-screen';
-import { useColorScheme } from 'react-native';
+import { Stack } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
 
-import { AnimatedSplashOverlay } from '@/components/animated-icon';
-import AppTabs from '@/components/app-tabs';
+import { ProvedorEstoque, useEstoque } from '@/estoque/contexto';
+import { usePaleta } from '@/estoque/ui';
 
-SplashScreen.preventAutoHideAsync();
+function NavegacaoEstoque() {
+  const { usuario, altoContraste } = useEstoque();
+  const cores = usePaleta();
 
-export default function TabLayout() {
-  const colorScheme = useColorScheme();
   return (
-    <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
-      <AnimatedSplashOverlay />
-      <AppTabs />
-    </ThemeProvider>
+    <>
+      <StatusBar style={altoContraste ? 'light' : 'dark'} />
+      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: cores.fundo } }}>
+        <Stack.Protected guard={usuario === null}>
+          <Stack.Screen name="login" options={{ title: 'Entrar' }} />
+        </Stack.Protected>
+        <Stack.Protected guard={usuario !== null}>
+          <Stack.Screen name="index" options={{ title: 'Controle de estoque' }} />
+          <Stack.Screen name="movimentacao" options={{ title: 'Registrar movimentação' }} />
+          <Stack.Screen name="resultado" options={{ title: 'Resultado da movimentação' }} />
+          <Stack.Screen name="explore" />
+          <Stack.Protected guard={usuario?.perfil === 'ADMIN'}>
+            <Stack.Screen name="cadastro" options={{ title: 'Cadastrar produto' }} />
+          </Stack.Protected>
+        </Stack.Protected>
+      </Stack>
+    </>
+  );
+}
+
+export default function LayoutEstoque() {
+  return (
+    <ProvedorEstoque>
+      <NavegacaoEstoque />
+    </ProvedorEstoque>
   );
 }
