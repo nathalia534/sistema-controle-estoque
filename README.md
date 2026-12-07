@@ -76,11 +76,11 @@ Use estas opções ao preparar o novo aplicativo na Hostinger Premium. A fonte p
 | Runtime e Build Node version | Node.js 22.x, a partir de 22.12 |
 | Package manager | npm |
 | Build command | `npm run build` |
-| Entry file | `backend/dist/server.js`, relativo à raiz |
+| Entry file | `server.cjs`, na raiz |
 | Output directory | Deixe o padrão do preset Express quando o campo estiver disponível. O Angular em `frontend/dist/estoque-frontend/browser/` é servido pelo Express. |
 | Domínio previsto | `gentle-skyblue-sheep-19.hostingersite.com` |
 
-O build instala os dois projetos pelos respectivos lockfiles e compila o Angular e o backend. Para reproduzi-lo, execute na raiz `npm ci` e `npm run build`. Com as variáveis abaixo, `npm start` executa a mesma entrada. Se o hPanel identificar o projeto como **Other**, selecione Express manualmente. Se o painel exigir uma pasta de saída isolada que exclua os dois projetos, confirme o formato de empacotamento antes de publicar. [Instalação de aplicativos Node.js na Hostinger](https://www.hostinger.com/support/how-to-deploy-a-nodejs-website-in-hostinger/) · [Monorepos na Hostinger](https://www.hostinger.com/support/how-to-deploy-monorepos-with-npm-yarn-or-pnpm-on-hostinger/)
+O build instala os dois projetos pelos respectivos lockfiles e compila o Angular e o backend. Para reproduzi-lo, execute na raiz `npm ci` e `npm run build`. Com as variáveis abaixo, `npm start` executa `server.cjs`. Esse arquivo faz parte do código-fonte e carrega `backend/dist/server.js` após o build. Se o hPanel identificar o projeto como **Other**, selecione Express manualmente. Se o painel exigir uma pasta de saída isolada que exclua os dois projetos, confirme o formato de empacotamento antes de publicar. [Instalação de aplicativos Node.js na Hostinger](https://www.hostinger.com/support/how-to-deploy-a-nodejs-website-in-hostinger/) · [Monorepos na Hostinger](https://www.hostinger.com/support/how-to-deploy-monorepos-with-npm-yarn-or-pnpm-on-hostinger/)
 
 | Variável | Configuração |
 | --- | --- |
